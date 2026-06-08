@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer Feedback</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(135deg,#ff6b35,#ff9f43);
+    padding:20px;
+}
+
+.container{
+    background:#fff;
+    width:100%;
+    max-width:700px;
+    padding:30px;
+    border-radius:20px;
+    box-shadow:0 15px 35px rgba(0,0,0,0.2);
+}
+
+h1{
+    text-align:center;
+    color:#ff6b35;
+    margin-bottom:10px;
+}
+
+.subtitle{
+    text-align:center;
+    color:#777;
+    margin-bottom:25px;
+}
+
+.form-group{
+    margin-bottom:18px;
+}
+
+label{
+    display:block;
+    margin-bottom:6px;
+    font-weight:bold;
+    color:#333;
+}
+
+input,
+select,
+textarea{
+    width:100%;
+    padding:12px;
+    border:2px solid #ddd;
+    border-radius:10px;
+    font-size:15px;
+}
+
+input:focus,
+select:focus,
+textarea:focus{
+    border-color:#ff6b35;
+    outline:none;
+}
+
+textarea{
+    resize:vertical;
+    min-height:120px;
+}
+
+.stars{
+    display:flex;
+    gap:10px;
+    font-size:32px;
+    cursor:pointer;
+    margin-top:5px;
+}
+
+.star{
+    color:#ccc;
+    transition:0.3s;
+}
+
+.star.active{
+    color:gold;
+}
+
+.checkbox-group{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:10px;
+}
+
+.checkbox-item{
+    background:#f5f5f5;
+    padding:10px;
+    border-radius:8px;
+}
+
+button{
+    width:100%;
+    padding:15px;
+    border:none;
+    border-radius:10px;
+    background:#ff6b35;
+    color:white;
+    font-size:18px;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+button:hover{
+    background:#e85d2f;
+}
+
+.success{
+    display:none;
+    margin-top:20px;
+    background:#d4edda;
+    color:#155724;
+    padding:15px;
+    border-radius:10px;
+    text-align:center;
+}
+
+.summary{
+    display:none;
+    margin-top:20px;
+    background:#f8f9fa;
+    padding:15px;
+    border-radius:10px;
+}
+
+.progress{
+    height:8px;
+    background:#ddd;
+    border-radius:10px;
+    overflow:hidden;
+    margin-bottom:20px;
+}
+
+.progress-bar{
+    width:0%;
+    height:100%;
+    background:#ff6b35;
+    transition:0.3s;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>🍽 Restaurant Feedback</h1>
+<p class="subtitle">Help us improve our service</p>
+
+<div class="progress">
+    <div class="progress-bar" id="progressBar"></div>
+</div>
+
+<form id="feedbackForm">
+
+<div class="form-group">
+<label>Your Name</label>
+<input type="text" id="name" required>
+</div>
+
+<div class="form-group">
+<label>Email</label>
+<input type="email" id="email" required>
+</div>
+
+<div class="form-group">
+<label>Order ID</label>
+<input type="text" id="orderId">
+</div>
+
+<div class="form-group">
+<label>Rate Your Experience</label>
+<div class="stars">
+<span class="star" onclick="rate(1)">★</span>
+<span class="star" onclick="rate(2)">★</span>
+<span class="star" onclick="rate(3)">★</span>
+<span class="star" onclick="rate(4)">★</span>
+<span class="star" onclick="rate(5)">★</span>
+</div>
+</div>
+
+<div class="form-group">
+<label>Food Quality</label>
+<select id="food">
+<option>Excellent</option>
+<option>Good</option>
+<option>Average</option>
+<option>Poor</option>
+</select>
+</div>
+
+<div class="form-group">
+<label>What did you like?</label>
+
+<div class="checkbox-group">
+<label class="checkbox-item">
+<input type="checkbox" value="Food"> Food
+</label>
+
+<label class="checkbox-item">
+<input type="checkbox" value="Delivery"> Delivery
+</label>
+
+<label class="checkbox-item">
+<input type="checkbox" value="Service"> Service
+</label>
+
+<label class="checkbox-item">
+<input type="checkbox" value="Price"> Price
+</label>
+</div>
+
+</div>
+
+<div class="form-group">
+<label>Your Feedback</label>
+<textarea id="feedback" placeholder="Write your feedback here..." required></textarea>
+</div>
+
+<button type="submit">Submit Feedback</button>
+
+</form>
+
+<div class="success" id="success">
+✅ Thank you! Your feedback has been submitted successfully.
+</div>
+
+<div class="summary" id="summary"></div>
+
+</div>
+<script>
+let rating = 0;
+
+function rate(value){
+    rating = value;
+
+    let stars = document.querySelectorAll(".star");
+
+    stars.forEach((star,index)=>{
+        if(index < value){
+            star.classList.add("active");
+        }else{
+            star.classList.remove("active");
+        }
+    });
+}
+
+function updateProgress(){
+    let inputs = document.querySelectorAll("input, textarea, select");
+    let filled = 0;
+
+    inputs.forEach(input=>{
+        if(input.type === "checkbox") return;
+
+        if(input.value.trim() !== ""){
+            filled++;
+        }
+    });
+
+    let percent = (filled / 5) * 100;
+    document.getElementById("progressBar").style.width =
+    Math.min(percent,100) + "%";
+}
+
+document.querySelectorAll("input, textarea, select").forEach(item=>{
+    item.addEventListener("input", updateProgress);
+});
+
+document.getElementById("feedbackForm").addEventListener("submit", function(e){
+
+    e.preventDefault();
+
+    let likes = [];
+
+    document.querySelectorAll("input[type='checkbox']:checked")
+    .forEach(box=>{
+        likes.push(box.value);
+    });
+
+    let data = {
+        name: document.getElementById("name").value,
+        email: document.getElementById("email").value,
+        orderId: document.getElementById("orderId").value,
+        rating: rating,
+        food: document.getElementById("food").value,
+        likes: likes,
+        feedback: document.getElementById("feedback").value
+    };
+
+    localStorage.setItem("customerFeedback", JSON.stringify(data));
+
+    fetch("http://127.0.0.1:5000/feedback", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(response => {
+
+        document.getElementById("success").style.display = "block";
+
+        document.getElementById("summary").style.display = "block";
+        document.getElementById("summary").innerHTML = `
+            <h3>Feedback Summary</h3>
+            <p><strong>Name:</strong> ${data.name}</p>
+            <p><strong>Email:</strong> ${data.email}</p>
+            <p><strong>Order ID:</strong> ${data.orderId}</p>
+            <p><strong>Rating:</strong> ${data.rating}/5 ⭐</p>
+            <p><strong>Food Quality:</strong> ${data.food}</p>
+            <p><strong>Liked:</strong> ${data.likes.join(", ")}</p>
+            <p><strong>Comment:</strong> ${data.feedback}</p>
+        `;
+
+        document.getElementById("feedbackForm").reset();
+
+        document.querySelectorAll(".star").forEach(star=>{
+            star.classList.remove("active");
+        });
+
+        rating = 0;
+        updateProgress();
+    })
+    .catch(error => {
+        console.log(error);
+        alert("Failed to send feedback. Make sure Flask server is running.");
+    });
+
+});
+
+updateProgress();
+</script>
+</body>
+</html>
