@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Restaurant Order & Payment</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:linear-gradient(135deg,#ff6b35,#ff9f43);
+    min-height:100vh;
+    padding:20px;
+}
+
+.container{
+    background:white;
+    width:100%;
+    max-width:700px;
+    margin:20px auto;
+    padding:30px;
+    border-radius:20px;
+    box-shadow:0 10px 30px rgba(0,0,0,.2);
+}
+
+h1{
+    text-align:center;
+    color:#ff6b35;
+    margin-bottom:20px;
+}
+
+.subtitle{
+    text-align:center;
+    color:gray;
+    margin-bottom:20px;
+}
+
+.input-group{
+    margin-bottom:15px;
+}
+
+label{
+    display:block;
+    margin-bottom:5px;
+    font-weight:bold;
+}
+
+input,
+select,
+textarea{
+    width:100%;
+    padding:12px;
+    border:2px solid #ddd;
+    border-radius:8px;
+    font-size:16px;
+}
+
+input:focus,
+select:focus,
+textarea:focus{
+    outline:none;
+    border-color:#ff6b35;
+}
+
+textarea{
+    resize:none;
+    height:100px;
+}
+
+button{
+    width:100%;
+    padding:15px;
+    background:#ff6b35;
+    color:white;
+    border:none;
+    border-radius:10px;
+    font-size:18px;
+    cursor:pointer;
+    transition:.3s;
+}
+
+button:hover{
+    background:#e85a2a;
+}
+
+.payment-option{
+    border:2px solid #eee;
+    padding:15px;
+    border-radius:10px;
+    margin-bottom:10px;
+    cursor:pointer;
+}
+
+.payment-option:hover{
+    border-color:#ff6b35;
+}
+
+.card-details{
+    display:none;
+    margin-top:15px;
+}
+
+#paymentSection{
+    display:none;
+}
+
+.popup{
+    position:fixed;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%) scale(0);
+    background:white;
+    padding:30px;
+    border-radius:20px;
+    text-align:center;
+    box-shadow:0 10px 30px rgba(0,0,0,.3);
+    transition:.4s;
+    z-index:1001;
+}
+
+.popup.active{
+    transform:translate(-50%,-50%) scale(1);
+}
+
+.popup h2{
+    color:green;
+    margin-bottom:10px;
+}
+
+.overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.5);
+    display:none;
+    z-index:1000;
+}
+
+.overlay.active{
+    display:block;
+}
+
+.total-box{
+    background:#fff4ef;
+    padding:15px;
+    border-radius:10px;
+    margin:15px 0;
+    font-weight:bold;
+    color:#ff6b35;
+    text-align:center;
+}
+</style>
+</head>
+<body>
+
+<!-- ORDER FORM -->
+
+<div class="container">
+
+<h1>🍽 Place Your Order</h1>
+
+<form id="orderForm">
+
+<div class="input-group">
+<label>Full Name</label>
+<input type="text" id="name" required>
+</div>
+
+<div class="input-group">
+<label>Phone Number</label>
+<input type="tel" id="phone" required>
+</div>
+
+<div class="input-group">
+<label>Address</label>
+<textarea id="address" required></textarea>
+</div>
+
+<div class="input-group">
+<label>Select Food</label>
+<select id="food" required>
+<option value="">-- Choose Food --</option>
+</select>
+</div>
+
+<div class="input-group">
+<label id="priceLabel">Price: $0</label>
+</div>
+
+<div class="input-group">
+<label>Quantity</label>
+<input type="number" id="qty" min="1" value="1">
+</div>
+
+<div class="total-box" id="totalBox">
+Total: $0
+</div>
+
+<button type="submit">
+Place Order
+</button>
+
+</form>
+
+</div>
+
+<!-- PAYMENT SECTION -->
+
+<div class="container" id="paymentSection">
+
+<h1>💳 Payment Method</h1>
+<p class="subtitle">Choose your payment option</p>
+
+<div class="payment-option">
+<label>
+<input type="radio" name="payment" value="Cash" checked>
+💵 Cash on Delivery
+</label>
+</div>
+
+<div class="payment-option">
+<label>
+<input type="radio" name="payment" value="Card">
+💳 Credit / Debit Card
+</label>
+</div>
+
+<div class="payment-option">
+<label>
+<input type="radio" name="payment" value="JazzCash">
+📱 JazzCash
+</label>
+</div>
+
+<div class="payment-option">
+<label>
+<input type="radio" name="payment" value="EasyPaisa">
+📲 EasyPaisa
+</label>
+</div>
+
+<div class="card-details" id="cardDetails">
+<input type="text" placeholder="Card Holder Name">
+<input type="text" placeholder="Card Number">
+<input type="month">
+<input type="password" placeholder="CVV">
+</div>
+
+<button onclick="payNow()">
+Confirm Payment
+</button>
+
+</div>
+
+<!-- POPUP -->
+
+<div class="overlay" id="overlay"></div>
+
+<div class="popup" id="popup">
+<h2>✅ Payment Successful</h2>
+<p>Your restaurant order has been placed successfully.</p>
+<br>
+<button onclick="closePopup()">
+OK
+</button>
+</div>
+
+<script>
+
+// FOOD MENU
+
+const foods = [
+    {name:"Cheese Pizza",price:12},
+    {name:"Beef Burger",price:10},
+    {name:"Creamy Pasta",price:14},
+    {name:"Fresh Salad",price:8},
+    {name:"Chicken Biryani",price:11},
+    {name:"Pepperoni Pizza",price:15},
+     {name:"Steak",price:22},
+      {name:"French Fries",price:5},
+       {name:"Chicken Wings",price:9},
+        {name:"Caesar Salad",price:7},
+         {name:"Chocolate Cake",price:6},
+          {name:"Fresh Juice",price:4},
+];
+
+const foodSelect = document.getElementById("food");
+
+foods.forEach(food=>{
+    let option = document.createElement("option");
+    option.value = food.name;
+    option.textContent = `${food.name} - $${food.price}`;
+    foodSelect.appendChild(option);
+});
+
+// UPDATE PRICE
+
+function updateTotal(){
+
+    let selectedFood = document.getElementById("food").value;
+    let qty = Number(document.getElementById("qty").value);
+
+    let food = foods.find(f=>f.name===selectedFood);
+
+    let price = food ? food.price : 0;
+
+    document.getElementById("priceLabel").textContent =
+    `Price: $${price}`;
+
+    document.getElementById("totalBox").textContent =
+    `Total: $${price * qty}`;
+}
+
+document.getElementById("food").addEventListener("change",updateTotal);
+document.getElementById("qty").addEventListener("input",updateTotal);
+
+// ORDER SUBMIT
+
+document.getElementById("orderForm").addEventListener("submit",function(e){
+
+    e.preventDefault();
+
+    document.getElementById("paymentSection").style.display="block";
+
+    document.getElementById("paymentSection")
+    .scrollIntoView({
+        behavior:"smooth"
+    });
+
+});
+
+// PAYMENT METHOD
+
+const radios = document.querySelectorAll('input[name="payment"]');
+const cardDetails = document.getElementById("cardDetails");
+
+radios.forEach(radio=>{
+
+    radio.addEventListener("change",()=>{
+
+        if(radio.value==="Card" && radio.checked){
+            cardDetails.style.display="block";
+        }
+        else{
+            cardDetails.style.display="none";
+        }
+
+    });
+
+});
+
+
+
+function payNow(){
+
+    let selectedFood = document.getElementById("food").value;
+    let qty = Number(document.getElementById("qty").value);
+
+    let food = foods.find(f => f.name === selectedFood);
+    let total = food ? food.price * qty : 0;
+
+    fetch("http://127.0.0.1:5000/order", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            name: document.getElementById("name").value,
+            phone: document.getElementById("phone").value,
+            address: document.getElementById("address").value,
+            food: selectedFood,
+            qty: qty,
+            total: total
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+
+        if(data.message){
+
+            localStorage.setItem("orderPlaced", "yes");
+            localStorage.setItem("orderTime", Date.now());
+
+            localStorage.setItem(
+                "customerName",
+                document.getElementById("name").value
+            );
+
+            localStorage.setItem("food", selectedFood);
+            localStorage.setItem("qty", qty);
+            localStorage.setItem("total", total);
+
+            document.getElementById("popup").classList.add("active");
+            document.getElementById("overlay").classList.add("active");
+
+        }else{
+            alert("Error: " + data.error);
+        }
+
+    })
+    .catch(error => {
+        console.error(error);
+        alert("Could not connect to Flask server");
+    });
+
+}
+
+function closePopup(){
+
+    document.getElementById("popup")
+    .classList.remove("active");
+
+    document.getElementById("overlay")
+    .classList.remove("active");
+
+    document.getElementById("paymentSection")
+    .style.display="none";
+
+    document.getElementById("orderForm").reset();
+
+    document.getElementById("priceLabel").textContent =
+    "Price: $0";
+
+    document.getElementById("totalBox").textContent =
+    "Total: $0";
+}
+
+
+
+</script>
+
+</body>
+</html>
